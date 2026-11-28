@@ -25,6 +25,17 @@ npm run start:dev
 
 The API listens on port `3000` by default. Set the `PORT` environment variable when another port is required.
 
+## Deploy on Altare
+
+Configure the app with:
+
+- Runtime: Node.js 26
+- Install command: `npm install --include=dev`
+- Build command: `npm run build`
+- Start command: `npm run start:prod`
+
+The explicit `--include=dev` ensures the NestJS CLI, which is currently a development dependency, is installed for the build.
+
 ## Initial endpoint
 
 - `GET /api/health` — confirms that the API process is responding.

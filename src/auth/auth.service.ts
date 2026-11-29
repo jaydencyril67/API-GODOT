@@ -64,7 +64,8 @@ export class AuthService {
     if (!email || !email.includes('@') || password.length < 8) {
       throw new BadRequestException('Enter a valid email and a password with at least 8 characters.');
     }
-    const result = await this.authRequest('signup', 'POST', {
+    const emailRedirect = `${this.publicApiUrl}/api/auth/email/confirmed`;
+    const result = await this.authRequest(`signup?redirect_to=${encodeURIComponent(emailRedirect)}`, 'POST', {
       email,
       password,
       data: fullName ? { full_name: fullName } : {},

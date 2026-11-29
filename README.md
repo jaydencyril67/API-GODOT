@@ -26,7 +26,7 @@ All paths below are prefixed with `/api`.
 
 - `POST /auth/signup` — create an email/password account.
 - `POST /auth/signin` — sign in using email/password.
-- `POST /auth/refresh` — rotate an expired access token using a refresh token.
+- `POST /auth/refresh` — rotate an expired access token using a refresh token.\n- `POST /auth/signout` — revoke the active Supabase session.\n- `GET /auth/email/confirmed` — confirmation landing page for email verification.
 - `POST /auth/google/start` — start Google sign-in; returns a browser authorization URL and a short-lived flow ID.
 - `POST /auth/google/link/start` — link Google to the currently signed-in user.
 - `GET /auth/google/callback` — OAuth callback. The app polls the result endpoint after the browser completes.
@@ -34,7 +34,7 @@ All paths below are prefixed with `/api`.
 
 Google OAuth uses PKCE. Configure the Google provider in Supabase Auth with the OAuth Client ID and Secret from your Google Cloud project. Add the API callback URL shown in this repository's setup guide to the Supabase Auth redirect allow list. For manual linking of a Google identity to an existing account, enable Supabase manual identity linking.
 
-The Google flow state is held in the running API process for up to five minutes. Run one API instance while using this initial flow; multiple instances will require shared flow storage.
+The email confirmation redirect and Google OAuth callback must be added to the Supabase Auth redirect allow list. The email confirmation page is `https://api-godot.go.altare.global/api/auth/email/confirmed`; the Google callback is `https://api-godot.go.altare.global/api/auth/google/callback`.\n\nThe Google flow state is held in the running API process for up to five minutes. Run one API instance while using this initial flow; multiple instances will require shared flow storage.
 
 ## Career endpoints
 

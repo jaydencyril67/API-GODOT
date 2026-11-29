@@ -64,11 +64,19 @@ export class AuthService {
     if (!email || !email.includes('@') || password.length < 8) {
       throw new BadRequestException('Enter a valid email and a password with at least 8 characters.');
     }
-    return this.authRequest('signup', 'POST', {
+    const result = await this.authRequest('signup', 'POST', {
       email,
       password,
       data: fullName ? { full_name: fullName } : {},
     });
+
+    // Supabase sign-up nests tokens under "session", unlike password sign-in.
+    // Normalize the response so the Godot client can restore either flow identically.
+    const session = result.session;
+    if (session && typeof session === 'object') {
+      return { ...(session as Record<string, unknown>), user: result.user };
+    }
+    return { user: result.user, confirmation_required: true };
   }
 
   async signIn(body: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -76,6 +84,12 @@ export class AuthService {
     const password = String(body.password ?? '');
     if (!email || !password) throw new BadRequestException('Email and password are required.');
     return this.authRequest('token?grant_type=password', 'POST', { email, password });
+  }
+
+  async signOut(accessToken: string): Promise<Record<string, unknown>> {
+    if (!accessToken) return { success: true };
+    await this.authRequest('logout', 'POST', {}, accessToken);
+    return { success: true };
   }
 
   async refresh(body: Record<string, unknown>): Promise<Record<string, unknown>> {

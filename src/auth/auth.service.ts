@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException, BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException, HttpException, ServiceUnavailableException } from '@nestjs/common';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 
 type OAuthFlow = {
@@ -52,7 +52,11 @@ export class AuthService {
     const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
     if (!response.ok) {
       const message = String(payload.msg ?? payload.message ?? payload.error_description ?? payload.error ?? 'Authentication request failed.');
-      throw new BadRequestException(message);
+      // Preserve upstream rate-limit and server errors. The game only discards a
+      // locally saved session for a real credential rejection, not a transient
+      // Supabase outage or throttled refresh request.
+      if (response.status === 400) throw new BadRequestException(message);
+      throw new HttpException(message, response.status);
     }
     return payload;
   }

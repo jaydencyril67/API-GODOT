@@ -33,6 +33,13 @@ export class AuthController {
     return this.authService.signOut(this.getBearerToken(request));
   }
 
+  @Get('email/confirmed')
+  emailConfirmed(@Res() response: Response): void {
+    response.status(200).type('html').send(
+      '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Digital World</title></head><body style="font-family:system-ui;background:#111;color:#eee;padding:32px;text-align:center"><h2>Email verified</h2><p>Your Digital World account is ready. Return to the game and sign in with your email and password.</p></body></html>',
+    );
+  }
+
   @Post('google/start')
   startGoogleSignIn() {
     return this.authService.startGoogleSignIn();

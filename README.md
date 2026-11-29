@@ -1,29 +1,51 @@
 # Digital World API
 
-Backend foundation for **Digital World**, an online phone tycoon game.
+Backend for **Digital World**, an online company-building game.
 
 ## Technology
 
 - NestJS 12 with TypeScript (ES modules)
 - Node.js 26 LTS
-- npm
+- Supabase Auth and PostgreSQL
 - GitHub Actions for build and unit-test checks
 
-Supabase is the planned database and authentication platform. It is **not connected yet**; database access will be added in a later implementation step.
+## Supabase configuration
 
-## Requirements
+Set these environment variables in the API hosting service:
 
-- Node.js 26 or later
-- npm (bundled with Node.js)
+- `SUPABASE_URL` — the Digital World Supabase project URL.
+- `SUPABASE_PUBLISHABLE_KEY` — the project's publishable key. This key is not a secret; the API uses it with each player's Supabase access token.
+- `API_PUBLIC_URL` — the public HTTPS base URL of this API, used for Google OAuth callbacks.
+- `PORT` — supplied by the hosting platform, or defaults to 3000.
 
-## Run locally
+Do not configure a Supabase secret/service-role key in the game client. This API uses the publishable key plus the player's access token; Supabase Auth verifies the token and PostgreSQL RLS enforces ownership.
 
-```bash
-npm install
-npm run start:dev
-```
+## Authentication endpoints
 
-The API listens on port `3000` by default. Set the `PORT` environment variable when another port is required.
+All paths below are prefixed with `/api`.
+
+- `POST /auth/signup` — create an email/password account.
+- `POST /auth/signin` — sign in using email/password.
+- `POST /auth/refresh` — rotate an expired access token using a refresh token.
+- `POST /auth/google/start` — start Google sign-in; returns a browser authorization URL and a short-lived flow ID.
+- `POST /auth/google/link/start` — link Google to the currently signed-in user.
+- `GET /auth/google/callback` — OAuth callback. The app polls the result endpoint after the browser completes.
+- `GET /auth/google/result/:flowId` — poll and retrieve the completed OAuth result.
+
+Google OAuth uses PKCE. Configure the Google provider in Supabase Auth with the OAuth Client ID and Secret from your Google Cloud project. Add the API callback URL shown in this repository's setup guide to the Supabase Auth redirect allow list. For manual linking of a Google identity to an existing account, enable Supabase manual identity linking.
+
+The Google flow state is held in the running API process for up to five minutes. Run one API instance while using this initial flow; multiple instances will require shared flow storage.
+
+## Career endpoints
+
+All career endpoints require `Authorization: Bearer <supabase_access_token>`.
+
+- `POST /careers` — create a player's career.
+- `GET /careers/me` — load the authenticated player's career.
+- `PUT /careers/me` — save the authenticated player's career snapshot.
+- `DELETE /careers/me` — delete the authenticated player's career.
+
+The owner ID is derived from the validated Supabase user, never accepted from the client. Career rows are protected by PostgreSQL Row Level Security.
 
 ## Deploy on Altare
 
@@ -34,42 +56,23 @@ Configure the app with:
 - Build command: `npm run build`
 - Start command: `npm run start:prod`
 
-The explicit `--include=dev` ensures the NestJS CLI, which is currently a development dependency, is installed for the build.
+Set all Supabase environment variables above in Altare's application environment settings. Never commit real credentials or secrets.
 
-## Initial endpoint
+## Health check
 
-- `GET /api/health` — confirms that the API process is responding.
+- `GET /api/health` — confirms that the API process is responding only. It does not claim that Supabase is reachable.
 
-Example response:
-
-```json
-{
-  "status": "ok",
-  "service": "digital-world-api",
-  "timestamp": "2026-11-28T12:00:00.000Z"
-}
-```
-
-This is a process-liveness endpoint only. It does not claim that Supabase or any other external dependency is available.
-
-## Useful commands
+## Run locally
 
 ```bash
-npm run start:dev  # Start with watch mode
-npm run build      # Compile the application
-npm test           # Run unit tests
-npm run format     # Format TypeScript source and tests
-npm run start:prod # Run the compiled application
+npm install
+npm run start:dev
+npm run build
+npm test
 ```
-
-## Configuration
-
-Copy `.env.example` to `.env` for local settings. Never commit real credentials, API keys, database passwords, or Supabase service-role keys.
 
 ## Repository boundary
 
-- `GODOT` contains the Godot game client.
+- `GODOT` contains the native Godot game client.
 - `API-GODOT` contains this backend.
-- Supabase `digitalworld` is the planned persistence and authentication layer.
-
-Gameplay rules, economy logic, multiplayer synchronization, and database schema are intentionally not implemented in this foundation commit.
+- Supabase `digitalworld` stores authenticated player careers.

@@ -28,6 +28,11 @@ export class AuthController {
     return this.authService.refresh(body);
   }
 
+  @Post('signout')
+  signOut(@Req() request: Request) {
+    return this.authService.signOut(this.getBearerToken(request));
+  }
+
   @Post('google/start')
   startGoogleSignIn() {
     return this.authService.startGoogleSignIn();
@@ -43,9 +48,11 @@ export class AuthController {
     @Query('flow_id') flowId: string,
     @Query('code') code: string,
     @Query('error') error: string,
+    @Query('error_description') errorDescription: string,
+    @Query('error_code') errorCode: string,
     @Res() response: Response,
   ): Promise<void> {
-    await this.authService.handleGoogleCallback(flowId ?? '', code ?? '', error);
+    await this.authService.handleGoogleCallback(flowId ?? '', code ?? '', errorDescription || errorCode || error);
     response.status(200).type('html').send(
       '<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Digital World</title></head><body style="font-family:system-ui;background:#111;color:#eee;padding:32px;text-align:center"><h2>Digital World</h2><p>Google authentication finished. Return to the game to continue.</p></body></html>',
     );
